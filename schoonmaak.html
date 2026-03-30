@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schoonmaak Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-red-bg:      #ffb3ba;
+    --color-red-border:  #e08090;
+    --color-red-text:    #7a2030;
+
+    --color-orange-bg:   #ffdfba;
+    --color-orange-border: #d0a060;
+    --color-orange-text: #7a4800;
+
+    --color-yellow-bg:   #ffffba;
+    --color-yellow-border: #c0c060;
+    --color-yellow-text: #606000;
+
+    --color-green-bg:    #baffc9;
+    --color-green-border: #60b870;
+    --color-green-text:  #1a5828;
+
+    --heading: #1e2a36;
+    --subtext: #607080;
+    --shadow: 0 2px 10px rgba(0,0,0,0.07);
+    --shadow-hover: 0 6px 22px rgba(0,0,0,0.12);
+    --font: 'Lexend', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: #ffffff;
+    font-family: var(--font);
+    min-height: 100vh;
+    padding: 36px 16px 80px;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 8px;
+  }
+
+  header h1 {
+    font-size: 1.9rem;
+    font-weight: 700;
+    color: var(--heading);
+  }
+
+  header p {
+    color: var(--subtext);
+    font-size: 0.85rem;
+    margin-top: 6px;
+  }
+
+  .legend {
+    display: flex;
+    gap: 14px;
+    justify-content: center;
+    margin: 22px 0 34px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: var(--subtext);
+  }
+
+  .legend-dot {
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(0,0,0,0.12);
+  }
+
+  .container {
+    max-width: 560px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 38px;
+  }
+
+  .section-title {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--subtext);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .task-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .task-card {
+    background: #f7f7f7;
+    border: 1.5px solid #e0e0e0;
+    border-radius: 14px;
+    box-shadow: var(--shadow);
+    padding: 13px 15px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    cursor: pointer;
+    transition: box-shadow 0.2s, transform 0.15s, background 0.25s, border-color 0.25s;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .task-card:hover { box-shadow: var(--shadow-hover); transform: translateY(-1px); }
+  .task-card:active { transform: scale(0.99); }
+
+  .task-card.status-green  { background: var(--color-green-bg);  border-color: var(--color-green-border); }
+  .task-card.status-orange { background: var(--color-orange-bg); border-color: var(--color-orange-border); }
+  .task-card.status-red    { background: var(--color-red-bg);    border-color: var(--color-red-border); }
+
+  /* Pending = first click, waiting for confirmation */
+  .task-card.pending {
+    outline: 2.5px dashed #4488cc;
+    outline-offset: 2px;
+    animation: pulse-border 1s ease-in-out infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { outline-color: #4488cc; }
+    50%       { outline-color: #88bbee; }
+  }
+
+  /* Checkbox circle */
+  .custom-check {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid rgba(0,0,0,0.20);
+    background: rgba(255,255,255,0.55);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: #1a5828;
+    flex-shrink: 0;
+    transition: background 0.2s, border-color 0.2s;
+  }
+
+  .task-card.pending .custom-check {
+    border-color: #4488cc;
+    background: #d4eaff;
+    color: #1a4a80;
+  }
+
+  .task-info {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .task-name {
+    font-weight: 600;
+    font-size: 0.9rem;
+    color: var(--heading);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .task-meta {
+    font-size: 0.72rem;
+    color: var(--subtext);
+    margin-top: 2px;
+  }
+
+  .task-card.status-green  .task-meta { color: var(--color-green-text); }
+  .task-card.status-orange .task-meta { color: var(--color-orange-text); }
+  .task-card.status-red    .task-meta { color: var(--color-red-text); }
+
+  /* "Klik nogmaals" hint shown during pending */
+  .confirm-hint {
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: #3070b0;
+    display: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .task-card.pending .confirm-hint { display: block; }
+  .task-card.pending .status-badge { display: none; }
+
+  .status-badge {
+    flex-shrink: 0;
+    font-size: 0.67rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(255,255,255,0.55);
+    color: var(--heading);
+    white-space: nowrap;
+    border: 1px solid rgba(0,0,0,0.08);
+  }
+
+  .reset-btn {
+    background: none;
+    border: none;
+    font-size: 1rem;
+    cursor: pointer;
+    color: rgba(0,0,0,0.22);
+    padding: 3px 5px;
+    border-radius: 6px;
+    transition: color 0.15s, background 0.15s;
+    display: none;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+
+  .task-card.status-green  .reset-btn,
+  .task-card.status-orange .reset-btn,
+  .task-card.status-red    .reset-btn { display: flex; align-items: center; }
+
+  .reset-btn:hover { color: #c03050; background: rgba(255,255,255,0.55); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🧹 Schoonmaak Tracker</h1>
+  <p>Klik één keer om te selecteren · klik nogmaals om te bevestigen</p>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#baffc9; border-color:#60b870"></div>Prima</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ffdfba; border-color:#d0a060"></div>Snel doen</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#ffb3ba; border-color:#e08090"></div>Nu doen!</div>
+</div>
+
+<div class="container">
+  <div>
+    <div class="section-title">⚡ Korte termijn</div>
+    <div class="task-list" id="list-kort"></div>
+  </div>
+  <div>
+    <div class="section-title">📅 Lange termijn</div>
+    <div class="task-list" id="list-lang"></div>
+  </div>
+</div>
+
+<script>
+const TASKS = {
+  kort: [
+    { id: 'bed',        name: 'Bed verschonen',          orange: 7,  red: 9  },
+    { id: 'handdoek',   name: 'Handdoeken vervangen',    orange: 4,  red: 6  },
+    { id: 'stofzuigen', name: 'Stofzuigen',              orange: 10, red: 12 },
+    { id: 'planten',    name: 'Planten water geven',     orange: 7,  red: 9  },
+    { id: 'wc',         name: 'WC blokje vervangen',     orange: 10, red: 14 },
+  ],
+  lang: [
+    { id: 'ramen',    name: 'Ramen wassen',                orange: 60, red: 80 },
+    { id: 'insecten', name: 'Insecten kerkhof stofzuigen', orange: 60, red: 80 },
+    { id: 'dweilen',  name: 'Dweilen',                    orange: 21, red: 28 },
+  ]
+};
+
+const STORAGE_KEY = 'schoonmaak_v2';
+let pendingId = null;
+let pendingTimer = null;
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch { return {}; }
+}
+function saveState(s) { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+
+// On first load, initialize all tasks as done right now
+function initState() {
+  const s = loadState();
+  let changed = false;
+  const allTasks = [...TASKS.kort, ...TASKS.lang];
+  allTasks.forEach(task => {
+    if (!s[task.id]) { s[task.id] = Date.now(); changed = true; }
+  });
+  if (changed) saveState(s);
+}
+
+function getDaysSince(ts) {
+  if (!ts) return null;
+  return (Date.now() - ts) / (1000 * 60 * 60 * 24);
+}
+
+function getStatus(task, state) {
+  const ts = state[task.id];
+  if (!ts) return 'none';
+  const days = getDaysSince(ts);
+  if (days >= task.red) return 'red';
+  if (days >= task.orange) return 'orange';
+  return 'green';
+}
+
+function statusOrder(s) { return { red: 0, orange: 1, green: 2, none: 2 }[s]; }
+
+function formatMeta(task, state) {
+  const ts = state[task.id];
+  if (!ts) return 'Nog niet gedaan';
+  const d = Math.floor(getDaysSince(ts));
+  if (d === 0) return 'Vandaag gedaan';
+  if (d === 1) return 'Gisteren gedaan';
+  return `${d} dagen geleden gedaan`;
+}
+
+function formatBadge(task, state) {
+  const ts = state[task.id];
+  if (!ts) return '—';
+  const days = getDaysSince(ts);
+  const status = getStatus(task, state);
+  if (status === 'red')    return 'Nu doen!';
+  if (status === 'orange') return `${Math.ceil(task.red - days)}d tot rood`;
+  return `Prima · ${Math.ceil(task.orange - days)}d over`;
+}
+
+function clearPending() {
+  if (pendingTimer) clearTimeout(pendingTimer);
+  pendingId = null;
+  pendingTimer = null;
+  document.querySelectorAll('.task-card.pending').forEach(c => c.classList.remove('pending'));
+}
+
+function renderList(listId, tasks, state) {
+  const el = document.getElementById(listId);
+  const sorted = [...tasks].sort((a, b) => statusOrder(getStatus(a, state)) - statusOrder(getStatus(b, state)));
+
+  el.innerHTML = '';
+  sorted.forEach(task => {
+    const status = getStatus(task, state);
+    const isDone = status !== 'none';
+
+    const card = document.createElement('div');
+    card.className = 'task-card' + (isDone ? ` status-${status}` : '');
+    card.dataset.id = task.id;
+
+    card.innerHTML = `
+      <div class="custom-check">${isDone ? '✓' : ''}</div>
+      <div class="task-info">
+        <div class="task-name">${task.name}</div>
+        <div class="task-meta">${formatMeta(task, state)}</div>
+      </div>
+      <span class="confirm-hint">Nogmaals klikken ✓</span>
+      <div class="status-badge">${formatBadge(task, state)}</div>
+      ${isDone ? `<button class="reset-btn" title="Reset timer">↺</button>` : ''}
+    `;
+
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('.reset-btn')) return;
+      if (pendingId === task.id) {
+        clearPending();
+        const s = loadState();
+        s[task.id] = Date.now();
+        saveState(s);
+        render();
+      } else {
+        clearPending();
+        pendingId = task.id;
+        card.classList.add('pending');
+        pendingTimer = setTimeout(clearPending, 3500);
+      }
+    });
+
+    card.querySelector('.reset-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      clearPending();
+      const s = loadState();
+      delete s[task.id];
+      saveState(s);
+      render();
+    });
+
+    el.appendChild(card);
+  });
+}
+
+function render() {
+  const state = loadState();
+  renderList('list-kort', TASKS.kort, state);
+  renderList('list-lang', TASKS.lang, state);
+}
+
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('.task-card')) clearPending();
+});
+
+initState();
+render();
+setInterval(render, 60000);
+</script>
+</body>
+</html>
